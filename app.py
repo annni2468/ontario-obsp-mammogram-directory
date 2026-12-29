@@ -1,4 +1,5 @@
 import math
+import urllib.parse
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
@@ -34,6 +35,15 @@ def log_event(event_name, postal="", city="", matches=0):
 if "tracked_visit" not in st.session_state:
     st.session_state.tracked_visit = True
     log_event("page_visit")
+
+# Log clinic portal click and forward visitor straight to the booking URL
+if "go" in st.query_params and "clinic" in st.query_params:
+    target_portal = st.query_params["go"]
+    clicked_clinic = st.query_params["clinic"]
+    log_event("portal_click", postal=st.query_params.get("p", ""), city=clicked_clinic, matches=1)
+    st.markdown(f'<meta http-equiv="refresh" content="0; url={target_portal}">', unsafe_allow_html=True)
+    st.stop()
+
 
 st.title(t["title"])
 st.caption(t["sub"])
@@ -301,8 +311,16 @@ for _, row in page_df.iterrows():
                 st.caption(f"ℹ️ {row['Notes']}")
         with right_col:
             st.write(f"**{row['Booking_Method']}**")
-            st.link_button(t["btn"], row["Booking_URL"], use_container_width=True)
+            track_params = urllib.parse.urlencode({
+                "go": row["Booking_URL"],
+                "clinic": row["Facility_Name"],
+                "p": clean_input[:3] if clean_input else ""
+            })
+            st.link_button(t["btn"], f"?{track_params}", use_container_width=True)
             st.code(row["Phone"], language=None)
+
+
+
 
 # Bottom Page Navigation Bar
 if total_pages > 1:
@@ -349,10 +367,16 @@ try:
             if len(rows) > 1:
                 stats_df = pd.DataFrame(rows[1:], columns=rows[0])
 
-                a1, a2, a3 = st.columns(3)
+                a1, a2, a3, a4 = st.columns(4)
                 a1.metric("Total Page Visits", len(stats_df[stats_df["Event"] == "page_visit"]))
                 a2.metric("Total Searches", len(stats_df[stats_df["Event"] == "search"]))
-                a3.metric("Languages Used", stats_df["Language"].nunique())
+                a3.metric("Portal Clicks", len(stats_df[stats_df["Event"] == "portal_click"]))
+                a4.metric("Languages Used", stats_df["Language"].nunique())
+
+                clicks_df = stats_df[stats_df["Event"] == "portal_click"]
+                if not clicks_df.empty:
+                    st.markdown("**Top Clicked Clinics & Booking Portals**")
+                    st.bar_chart(clicks_df["City_Query"].value_counts().head(10))
 
                 c1, c2 = st.columns(2)
                 with c1:
