@@ -1,7 +1,6 @@
 import csv, re, urllib.request
 from bs4 import BeautifulSoup
 
-# 1. Load your existing 97 rows first so your custom booking URLs & parent orgs stay 100% intact
 existing = {}
 with open("data.csv", "r", encoding="utf-8") as f:
     first_line = f.readline()
@@ -13,9 +12,8 @@ with open("data.csv", "r", encoding="utf-8") as f:
         key = (row["Facility_Name"].strip().lower(), row["Postal_Code"].replace(" ", "").upper())
         existing[key] = row
 
-# 2. Fetch the 255-location master list from Ontario Waits
-url = "https://ontariowaits.ca"
-req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+target_url = "https://ontariowaits.ca" + "/mammogram"
+req = urllib.request.Request(target_url, headers={"User-Agent": "Mozilla/5.0"})
 html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
 soup = BeautifulSoup(html, "html.parser")
 
@@ -42,17 +40,13 @@ for li in soup.find_all("li"):
     if len(postal) == 6:
         postal = postal[:3] + " " + postal[3:]
 
-    # Extract wait time
     wm = re.search(r"(0 to 2 weeks|2 to 4 weeks|4 to 6 weeks|6 to 8 weeks|8\+ weeks|No data available)", txt)
     wait = wm.group(1) if wm else "Check Portal"
 
-    # Extract phone
     pm = re.search(r"(\d{3}-\d{3}-\d{4}(?:\s*ext\.\s*\d+)?)", txt)
     phone = pm.group(1) if pm else "Call Clinic"
 
-    # Extract facility name & street address before ", City, POSTAL"
     prefix = txt[:m.start()].strip()
-    # Split name from street number where possible
     am = re.search(r"\s+((?:Unit\s+[A-Z0-9\-]+\s*-\s*)?(?:LL\d+\s*-\s*)?(?:B\d+\s*-\s*)?\d+[\w\-\s/\.#]+)$", prefix)
     if am:
         name = prefix[:am.start()].strip()
@@ -62,7 +56,6 @@ for li in soup.find_all("li"):
         street = prefix
     address = f"{street}, {city}, {postal}"
 
-    # Notes
     notes_parts = []
     if "English and French" in txt: notes_parts.append("English & French")
     if "Wheelchair accessible" in txt: notes_parts.append("Wheelchair accessible")
@@ -70,7 +63,6 @@ for li in soup.find_all("li"):
     notes = "; ".join(notes_parts)
 
     key = (name.lower(), postal.replace(" ", ""))
-    # Also check by postal code + similar name so we don't duplicate existing clinics
     matched_key = key if key in existing else next((k for k in existing if k[1] == key[1] and (k[0][:14] in key[0] or key[0][:14] in k[0])), None)
 
     if matched_key:
@@ -89,7 +81,7 @@ for li in soup.find_all("li"):
             "Address": address,
             "Wait_Time": wait,
             "Booking_Method": "Phone Only",
-            "Booking_URL": "https://ontariowaits.ca",
+            "Booking_URL": target_url,
             "Phone": phone,
             "Notes": notes
         }
