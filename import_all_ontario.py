@@ -1,5 +1,23 @@
 import csv, re, urllib.request
-from bs4 import BeautifulSoup
+from html.parser import HTMLParser
+
+class LiExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_li = False
+        self.items = []
+        self.curr = []
+    def handle_starttag(self, tag, attrs):
+        if tag == "li":
+            self.in_li = True
+            self.curr = []
+    def handle_endtag(self, tag):
+        if tag == "li" and self.in_li:
+            self.in_li = False
+            self.items.append(" ".join("".join(self.curr).split()))
+    def handle_data(self, data):
+        if self.in_li:
+            self.curr.append(data + " ")
 
 existing = {}
 with open("data.csv", "r", encoding="utf-8") as f:
@@ -15,7 +33,9 @@ with open("data.csv", "r", encoding="utf-8") as f:
 target_url = "https://ontariowaits.ca" + "/mammogram"
 req = urllib.request.Request(target_url, headers={"User-Agent": "Mozilla/5.0"})
 html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
-soup = BeautifulSoup(html, "html.parser")
+
+parser = LiExtractor()
+parser.feed(html)
 
 def get_region(fsa):
     p = fsa[0].upper()
@@ -30,8 +50,7 @@ def get_region(fsa):
 added = 0
 updated_waits = 0
 
-for li in soup.find_all("li"):
-    txt = " ".join(li.get_text(" ", strip=True).split())
+for txt in parser.items:
     m = re.search(r",\s*([A-Za-z\s\.\-']+),\s*([KLMNP]\d[A-Z]\s*\d[A-Z]\d)", txt)
     if not m:
         continue
