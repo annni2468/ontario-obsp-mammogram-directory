@@ -17,18 +17,6 @@ st.set_page_config(
 
 import streamlit.components.v1 as components
 
-components.html(
-    """
-    <script>
-    const meta = window.parent.document.createElement('meta');
-    meta.name = "google-site-verification";
-    meta.content = "HExI0ldTV_6Ykanhs2Cf56Ms4zArfgXBtTb-yzrw90c";
-    window.parent.document.head.appendChild(meta);
-    </script>
-    """,
-    height=0,
-)
-
 from translations import TRANSLATIONS
 
 choice = st.sidebar.selectbox("🌐 Language / Langue / 语言", list(TRANSLATIONS.keys()))
