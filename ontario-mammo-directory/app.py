@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 
@@ -33,7 +34,8 @@ with st.expander("📋 Eligibility & Appointment Prep Guide (Click to expand)", 
     st.caption("Source: Government of Ontario / Ontario Health (OBSP). Need help finding a clinic without a family doctor? Call OBSP at 1-800-668-9304 or Health811 at 811.")
 
 # Load CSV
-df = pd.read_csv("data.csv")
+CSV_PATH = Path(__file__).parent / "data.csv"
+df = pd.read_csv(CSV_PATH)
 
 # Coordinates lookup by Ontario Postal Code prefix (FSA)
 FSA_COORDS = {
