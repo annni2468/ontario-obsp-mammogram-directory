@@ -3,6 +3,7 @@ import urllib.parse
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
+import pydeck as pdk
 import streamlit as st
 
 st.set_page_config(page_title="Ontario Mammogram Booking Directory", layout="wide")
@@ -268,19 +269,91 @@ col3.metric(t["m3"], len(filtered_df[filtered_df["Booking_Method"] == "Direct We
 col4.metric(t["m4"], len(filtered_df[filtered_df["Facility_Type"] == "Hospital"]))
 
 
-# Interactive Map Section
+# Interactive Map Section (Hover for summary + Click to inspect clinic)
 st.subheader("Interactive Clinic Map")
 map_df = filtered_df.dropna(subset=["lat", "lon"]).copy()
 
 if not map_df.empty:
-    color_map = {
-        "Direct Web Form": "#FF4B4B",
-        "Request Form": "#1E88E5",
-        "Phone Only": "#757575"
+    rgb_map = {
+        "Direct Web Form": [255, 75, 75, 220],
+        "Request Form": [30, 136, 229, 220],
+        "Phone Only": [117, 117, 117, 210]
     }
-    map_df["color"] = map_df["Booking_Method"].map(color_map).fillna("#1E88E5")
-    st.map(map_df, latitude="lat", longitude="lon", color="color", size=35)
-    st.caption("🔴 Direct Web Booking Portal   |   🔵 Online Request Form   |   ⚪ Phone Booking")
+    map_df["rgb"] = map_df["Booking_Method"].map(rgb_map).apply(
+        lambda x: x if isinstance(x, list) else [30, 136, 229, 220]
+    )
+    map_df["dist_label"] = (
+        map_df["distance_km"].apply(lambda d: f" (~{d} km away)" if d < 9999 else "")
+        if has_distance and "distance_km" in map_df.columns
+        else ""
+    )
+
+    view_state = pdk.ViewState(
+        latitude=float(map_df["lat"].mean()),
+        longitude=float(map_df["lon"].mean()),
+        zoom=10 if has_distance else 6,
+        pitch=0
+    )
+
+    scatter_layer = pdk.Layer(
+        "ScatterplotLayer",
+        id="clinics",
+        data=map_df,
+        get_position=["lon", "lat"],
+        get_fill_color="rgb",
+        get_radius=450 if has_distance else 2500,
+        radius_min_pixels=6,
+        radius_max_pixels=16,
+        pickable=True,
+        auto_highlight=True,
+    )
+
+    tooltip = {
+        "html": (
+            "<b>{Facility_Name}</b>{dist_label}<br/>"
+            "📍 {Address}<br/>"
+            "⏱️ <b>Wait:</b> {Wait_Time} &nbsp;|&nbsp; 📋 {Booking_Method}"
+        ),
+        "style": {
+            "backgroundColor": "#1e293b",
+            "color": "white",
+            "fontSize": "13px",
+            "padding": "10px",
+            "borderRadius": "8px"
+        }
+    }
+
+    map_event = st.pydeck_chart(
+        pdk.Deck(
+            layers=[scatter_layer],
+            initial_view_state=view_state,
+            tooltip=tooltip,
+            map_style=None
+        ),
+        on_select="rerun",
+        selection_mode="single-object"
+    )
+    st.caption("🔴 Direct Web Booking Portal   |   🔵 Online Request Form   |   ⚪ Phone Booking  •  *Hover over any dot for details, or click a dot to open its booking card below.*")
+
+    # Show spotlight card when a visitor clicks a dot on the map
+    selected_objs = map_event.selection.get("objects", {}).get("clinics", []) if map_event and hasattr(map_event, "selection") else []
+    if selected_objs:
+        picked = selected_objs[0]
+        with st.container(border=True):
+            sc1, sc2 = st.columns([3, 1])
+            with sc1:
+                st.markdown(f"#### 🎯 Selected on Map: {picked['Facility_Name']}")
+                st.write(f"📍 {picked['Address']}  |  ⏱️ **Wait:** {picked['Wait_Time']}  |  📞 `{picked['Phone']}`")
+                if picked.get("Notes"):
+                    st.caption(f"ℹ️ {picked['Notes']}")
+            with sc2:
+                st.write(f"**{picked['Booking_Method']}**")
+                pick_params = urllib.parse.urlencode({
+                    "go": picked["Booking_URL"],
+                    "clinic": picked["Facility_Name"],
+                    "p": clean_input[:3] if clean_input else ""
+                })
+                st.link_button(t["btn"], f"?{pick_params}", use_container_width=True)
 else:
     st.info("No clinics found within that distance—try increasing the Search Radius in the sidebar.")
 
