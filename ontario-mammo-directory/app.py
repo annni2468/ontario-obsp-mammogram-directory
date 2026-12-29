@@ -6,8 +6,14 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-st.set_page_config(page_title="Ontario Mammogram Booking Directory", layout="wide")
-st.set_page_config(page_title="Ontario Mammogram Booking Directory", layout="wide")
+st.set_page_config(
+    page_title="Book My Mammo Ontario | OBSP Mammogram Locations & Wait Times",
+    page_icon="🩺",
+    layout="wide",
+    menu_items={
+        "About": "Search 270+ Ontario Breast Screening Program (OBSP) hospitals and clinics by postal code, compare wait times, and access direct self-referral booking portals."
+    }
+)
 
 from translations import TRANSLATIONS
 
@@ -48,6 +54,11 @@ if "go" in st.query_params and "clinic" in st.query_params:
 
 st.title(t["title"])
 st.caption(t["sub"])
+st.markdown(
+    "Find **Ontario Breast Screening Program (OBSP)** hospitals and diagnostic imaging clinics near you. "
+    "Search by Ontario postal code (Toronto, Markham, Mississauga, Brampton, Ottawa, Hamilton, London, Sudbury, Thunder Bay, and more) "
+    "to compare wait times and book a routine screening mammogram (ages 40–74, covered by OHIP)."
+)
 
 
 # Collapsible Eligibility & Prep Banner
