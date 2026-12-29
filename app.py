@@ -214,6 +214,8 @@ selected_method = st.sidebar.multiselect(
     default=sorted(df["Booking_Method"].dropna().unique())
 )
 
+only_wheelchair = st.sidebar.checkbox("♿ Wheelchair Accessible Only", value=False)
+
 st.sidebar.divider()
 with st.sidebar.expander("⚖️ Disclaimer & Data Sources", expanded=False):
     st.caption(
@@ -229,6 +231,9 @@ filtered_df = df[
     (df["Facility_Type"].isin(selected_type)) &
     (df["Booking_Method"].isin(selected_method))
 ].copy()
+
+if only_wheelchair:
+    filtered_df = filtered_df[filtered_df["Notes"].str.contains("Wheelchair accessible", case=False, na=False)]
 
 if city_search:
     q = city_search.strip()
