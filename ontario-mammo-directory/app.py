@@ -52,8 +52,8 @@ CSV_PATH = Path(__file__).parent / "data.csv"
 df = pd.read_csv(CSV_PATH, sep=None, engine="python", on_bad_lines="warn")
 df = df.drop_duplicates(subset=["Facility_Name", "Postal_Code"]).reset_index(drop=True)
 
-last_updated = datetime.fromtimestamp(CSV_PATH.stat().st_mtime).strftime("%B %d, %Y")
-st.info(f"🔄 **Directory & Wait Times Refreshed:** {last_updated} • Synced with Ontario Health / OBSP self-reported wait times.")
+last_updated = datetime.fromtimestamp(CSV_PATH.stat().st_mtime).strftime("%Y-%m-%d")
+st.info(t["refreshed"].format(date=last_updated))
 
 
 # Coordinates lookup by Ontario Postal Code prefix (FSA)
