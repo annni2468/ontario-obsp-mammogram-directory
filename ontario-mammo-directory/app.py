@@ -372,6 +372,9 @@ if not map_df.empty:
                     "p": clean_input[:3] if clean_input else ""
                 })
                 st.link_button(t["btn"], f"?{pick_params}", use_container_width=True)
+                pick_phone = "".join(ch for ch in str(picked.get("Phone", "")) if ch.isdigit())[:10]
+                if len(pick_phone) == 10:
+                    st.markdown(f"[📞 Tap to Call](tel:+1{pick_phone})")
 else:
     st.info("No clinics found within that distance—try increasing the Search Radius in the sidebar.")
 
@@ -407,6 +410,12 @@ for _, row in page_df.iterrows():
                 "clinic": row["Facility_Name"],
                 "p": clean_input[:3] if clean_input else ""
             })
+            st.link_button(t["btn"], f"?{track_params}", use_container_width=True)
+            st.code(row["Phone"], language=None)
+            clean_phone = "".join(ch for ch in str(row["Phone"]) if ch.isdigit())[:10]
+            if len(clean_phone) == 10:
+                st.markdown(f"[📞 Tap to Call](tel:+1{clean_phone})")
+
             st.link_button(t["btn"], f"?{track_params}", use_container_width=True)
             st.code(row["Phone"], language=None)
 
