@@ -15,7 +15,19 @@ st.set_page_config(
     }
 )
 
-st.markdown('<meta name="google-site-verification" content="HExI0ldTV_6Ykanhs2Cf56Ms4zArfgXBtTb-yzrw90c" />', unsafe_allow_html=True)
+import streamlit.components.v1 as components
+
+components.html(
+    """
+    <script>
+    const meta = window.parent.document.createElement('meta');
+    meta.name = "google-site-verification";
+    meta.content = "HExI0ldTV_6Ykanhs2Cf56Ms4zArfgXBtTb-yzrw90c";
+    window.parent.document.head.appendChild(meta);
+    </script>
+    """,
+    height=0,
+)
 
 from translations import TRANSLATIONS
 
