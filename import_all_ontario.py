@@ -27,6 +27,8 @@ with open("data.csv", "r", encoding="utf-8") as f:
     reader = csv.DictReader(f, delimiter=delim)
     fieldnames = reader.fieldnames
     for row in reader:
+        if not row.get("Facility_Name") or not row.get("Postal_Code"):
+            continue
         key = (row["Facility_Name"].strip().lower(), row["Postal_Code"].replace(" ", "").upper())
         existing[key] = row
 
