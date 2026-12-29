@@ -1,4 +1,5 @@
 import math
+from datetime import datetime
 from pathlib import Path
 import pandas as pd
 import streamlit as st
@@ -50,6 +51,10 @@ with st.expander(t["prep_hdr"], expanded=False):
 CSV_PATH = Path(__file__).parent / "data.csv"
 df = pd.read_csv(CSV_PATH, sep=None, engine="python", on_bad_lines="warn")
 df = df.drop_duplicates(subset=["Facility_Name", "Postal_Code"]).reset_index(drop=True)
+
+last_updated = datetime.fromtimestamp(CSV_PATH.stat().st_mtime).strftime("%B %d, %Y")
+st.info(f"🔄 **Directory & Wait Times Refreshed:** {last_updated} • Synced with Ontario Health / OBSP self-reported wait times.")
+
 
 # Coordinates lookup by Ontario Postal Code prefix (FSA)
 FSA_COORDS = {
