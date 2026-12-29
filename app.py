@@ -330,13 +330,41 @@ if (clean_input or city_search.strip()) and st.session_state.get("last_search") 
     log_event("search", postal=clean_input, city=city_search, matches=len(filtered_df))
 
 # Hidden Admin View (only appears when ?admin=YOUR_ADMIN_KEY is in the URL)
-admin_secret = st.secrets.get("ADMIN_KEY", "")
-if admin_secret and st.query_params.get("admin") == admin_secret:
-    with st.expander("🔒 Private Owner Analytics (Only Visible to You)", expanded=True):
-        st.success("Admin mode unlocked! All historical visits and searches are saved in your private Google Sheet.")
-        st.write({
-            "Selected Language": choice,
-            "Postal Prefix Searched": clean_input[:3] if clean_input else "None",
-            "City Filter": city_search or "None",
-            "Matching Clinics Shown": len(filtered_df)
-        })
+try:
+    admin_secret = st.secrets.get("ADMIN_KEY", "")
+    tracker_url = st.secrets.get("TRACKER_URL", "")
+    if admin_secret and st.query_params.get("admin") == admin_secret:
+        with st.expander("🔒 Private Owner Analytics Dashboard", expanded=True):
+            if st.button("🔄 Refresh Live Stats"):
+                st.rerun()
+
+            raw = urllib.request.urlopen(tracker_url, timeout=5).read().decode("utf-8")
+            rows = json.loads(raw)
+
+            if len(rows) > 1:
+                stats_df = pd.DataFrame(rows[1:], columns=rows[0])
+
+                a1, a2, a3 = st.columns(3)
+                a1.metric("Total Page Visits", len(stats_df[stats_df["Event"] == "page_visit"]))
+                a2.metric("Total Searches", len(stats_df[stats_df["Event"] == "search"]))
+                a3.metric("Languages Used", stats_df["Language"].nunique())
+
+                c1, c2 = st.columns(2)
+                with c1:
+                    st.markdown("**Visits & Searches by Language**")
+                    st.bar_chart(stats_df["Language"].value_counts())
+                with c2:
+                    st.markdown("**Top Searched Postal Prefixes**")
+                    postals = stats_df[stats_df["Postal_Prefix"].astype(str).str.strip() != ""]["Postal_Prefix"]
+                    if not postals.empty:
+                        st.bar_chart(postals.value_counts().head(10))
+                    else:
+                        st.caption("No postal code searches logged yet.")
+
+                st.markdown("**Recent Activity Log (Last 15 Events)**")
+                st.dataframe(stats_df.tail(15).iloc[::-1], use_container_width=True)
+            else:
+                st.info("No visits logged yet—open your public link in another tab to generate your first data point!")
+except Exception as e:
+    if st.query_params.get("admin"):
+        st.warning(f"Admin analytics notice: {e}")
