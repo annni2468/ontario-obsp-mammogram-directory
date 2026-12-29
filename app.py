@@ -10,6 +10,29 @@ from translations import TRANSLATIONS
 
 choice = st.sidebar.selectbox("🌐 Language / Langue / 语言", list(TRANSLATIONS.keys()))
 t = TRANSLATIONS[choice]
+import urllib.request
+import json
+
+def log_event(event_name, postal="", city="", matches=0):
+    try:
+        url = st.secrets.get("TRACKER_URL", "")
+        if not url:
+            return
+        payload = json.dumps({
+            "event": event_name,
+            "lang": choice,
+            "postal": postal[:3].upper() if postal else "",
+            "city": city.strip(),
+            "matches": int(matches)
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=2)
+    except Exception:
+        pass
+
+if "tracked_visit" not in st.session_state:
+    st.session_state.tracked_visit = True
+    log_event("page_visit")
 
 st.title(t["title"])
 st.caption(t["sub"])
@@ -252,3 +275,22 @@ with st.container(border=True):
     st.subheader(t["disc_hdr"])
     st.warning(t["disc_warn"])
     st.markdown(t["disc_body"])
+
+
+# Log searches silently once per unique search
+search_sig = f"{clean_input[:3]}|{city_search.strip().lower()}"
+if (clean_input or city_search.strip()) and st.session_state.get("last_search") != search_sig:
+    st.session_state.last_search = search_sig
+    log_event("search", postal=clean_input, city=city_search, matches=len(filtered_df))
+
+# Hidden Admin View (only appears when ?admin=YOUR_ADMIN_KEY is in the URL)
+admin_secret = st.secrets.get("ADMIN_KEY", "")
+if admin_secret and st.query_params.get("admin") == admin_secret:
+    with st.expander("🔒 Private Owner Analytics (Only Visible to You)", expanded=True):
+        st.success("Admin mode unlocked! All historical visits and searches are saved in your private Google Sheet.")
+        st.write({
+            "Selected Language": choice,
+            "Postal Prefix Searched": clean_input[:3] if clean_input else "None",
+            "City Filter": city_search or "None",
+            "Matching Clinics Shown": len(filtered_df)
+        })
