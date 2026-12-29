@@ -15,6 +15,8 @@ st.set_page_config(
     }
 )
 
+st.markdown('<meta name="google-site-verification" content="HExI0ldTV_6Ykanhs2Cf56Ms4zArfgXBtTb-yzrw90c" />', unsafe_allow_html=True)
+
 from translations import TRANSLATIONS
 
 choice = st.sidebar.selectbox("🌐 Language / Langue / 语言", list(TRANSLATIONS.keys()))
