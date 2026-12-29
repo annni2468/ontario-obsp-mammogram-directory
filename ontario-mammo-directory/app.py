@@ -190,17 +190,6 @@ df["clean_postal"] = df["Postal_Code"].apply(normalize_postal)
 
 # Sidebar Search & Filters
 st.sidebar.header("Search by Postal Code")
-postal_search = st.sidebar.text_input(
-    t["postal"],
-    placeholder="e.g. L3R 0W7, L3R0W7, or L3R"
-)
-
-max_distance = st.sidebar.selectbox(
-    t["rad"],
-    options=[5, 10, 15, 25, 50, 500],
-    index=2,
-    format_func=lambda x: "All Ontario" if x == 500 else f"Within {x} km"
-)
 
 city_search = st.sidebar.text_input(
     t["city"],
@@ -247,6 +236,22 @@ if city_search:
         filtered_df["City"].str.contains(q, case=False, na=False) |
         filtered_df["Facility_Name"].str.contains(q, case=False, na=False)
     ]
+
+# Main Search Bar (Always visible on both Mobile & Desktop)
+s_col1, s_col2 = st.columns([2, 1])
+with s_col1:
+    postal_search = st.text_input(
+        t["postal"],
+        placeholder="e.g. L3R 0W7, L3R0W7, or L3R"
+    )
+with s_col2:
+    max_distance = st.selectbox(
+        t["rad"],
+        options=[5, 10, 15, 25, 50, 500],
+        index=2,
+        format_func=lambda x: "All Ontario" if x == 500 else f"Within {x} km"
+    )
+
 
 # Distance calculation & sorting when postal code is provided
 clean_input = normalize_postal(postal_search)
